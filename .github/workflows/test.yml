@@ -2,6 +2,7 @@ name: Test
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 permissions:
@@ -16,3 +17,40 @@ jobs:
         with:
           node-version: 24
       - run: node --test '*.test.mjs'
+
+  # The action as GitHub runs it, against a stand-in for a send URL.
+  action:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Stand in for a send URL
+        run: |
+          node -e "
+            const fs = require('fs');
+            require('http').createServer((req, res) => {
+              let body = '';
+              req.on('data', (d) => (body += d)).on('end', () => {
+                fs.writeFileSync('sent.json', body);
+                res.setHeader('Content-Type', 'application/json');
+                res.end(JSON.stringify({ id: 'test-1', createdAt: 0, devices: 2 }));
+              });
+            }).listen(18200);
+          " &
+          sleep 1
+      - id: flit
+        uses: ./
+        with:
+          send-url: http://127.0.0.1:18200/u/test
+          status: failure
+          fail-on-error: true
+      - name: Check what it sent
+        env:
+          DEVICES: ${{ steps.flit.outputs.devices }}
+        run: |
+          cat sent.json
+          test "$DEVICES" = 2
+          node -e "
+            const sent = JSON.parse(require('fs').readFileSync('sent.json', 'utf8'));
+            const ok = sent.priority === 'high' && /^Test failed on main \([0-9a-f]{7}\)$/.test(sent.text) && sent.title === process.env.GITHUB_REPOSITORY;
+            process.exit(ok ? 0 : 1);
+          "
