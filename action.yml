@@ -1,0 +1,43 @@
+name: Flit alert
+description: Send an alert to your phone and computers through your Flit send URL, such as a run's result.
+author: Flit
+branding:
+  icon: bell
+  color: blue
+
+inputs:
+  send-url:
+    description: Your Flit send URL (Devices › Send URL in Flit). Keep it in a secret and pass secrets.FLIT_URL.
+    required: true
+  status:
+    description: The job's status, for the default text and priority. Pass job.status in an expression.
+    required: false
+  text:
+    description: The alert's text. By default, the run's result, such as "CI failed on main (3f2a1c9)".
+    required: false
+  title:
+    description: Shown above the text. By default, the repository, such as "octo/app".
+    required: false
+  url:
+    description: What clicking the alert opens. By default, the run on GitHub.
+    required: false
+  priority:
+    description: low, normal or high. By default high for a failure, low for a cancelled run, normal otherwise.
+    required: false
+  device:
+    description: Send to one device only, by its name in Flit, such as "iPhone". By default every device gets it.
+    required: false
+  fail-on-error:
+    description: Fail the step when the alert can't be sent. By default it only warns.
+    required: false
+    default: 'false'
+
+outputs:
+  id:
+    description: The alert's id.
+  devices:
+    description: How many devices it was sent to.
+
+runs:
+  using: node24
+  main: index.mjs
